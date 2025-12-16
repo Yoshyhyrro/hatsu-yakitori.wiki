@@ -1,0 +1,145 @@
+**Hatsu Yakitori** is an experimental Scheme library that explores the intersection of **Geometric Decomposition**, **Coding Theory**, and **Control Flow**.
+
+
+
+It implements an adaptive algorithmic frontier that switches between **DFS (Stack)** and **BFS (Queue)** strategies based on the entropy of **Golay Code** information bits. This logic is applied to KAK (Cartan) Graph Decomposition and Fast Multipole Methods (FMM) on Goppa Grids.
+
+
+
+== Core Concepts
+
+
+
+The library is built upon three theoretical pillars:
+
+
+
+=== 1. Adaptive Golay Frontier
+
+Traditional graph traversal algorithms usually commit to a specific data structure (Stack or Queue). This library introduces the +K-frontier-adaptive+, which dynamically selects its mode based on information theory:
+
+
+
+*   **Low Entropy (Low Hamming Weight):** The frontier acts as a +Stack+ (Depth-First Search).
+
+*   **High Entropy (High Hamming Weight):** The frontier acts as a +Queue+ (Breadth-First Search).
+
+
+
+This allows the algorithm to "relax" or "tighten" its search strategy based on the input vector (+info-bits+).
+
+
+
+=== 2. KAK (Cartan) Decomposition
+
+Located in +core/kak_decomposition.scm+.
+
+
+
+Implements a level-by-level graph decomposition algorithm using **Cartan log-space coefficients**.
+
+*   **Input:** An adjacency graph, source nodes, and a bound +B+.
+
+*   **Logic:** It uses the adaptive frontier to propagate distances. Edge weights are scaled by Cartan coefficients (+a_k+) at every step of the decomposition.
+
+*   **Output:** A hash table of shortest distances influenced by the geometric "curvature" of the decomposition levels.
+
+
+
+=== 3. FMM on Goppa Grid
+
+Located in +module/fmm/fmm_on_goppa_grid.scm+.
+
+
+
+An implementation of the **Fast Multipole Method** over a geometric configuration known as a **Goppa Grid** (points distributed on the unit circle/complex plane).
+
+*   **P2M / M2L:** Implements Particle-to-Multipole and Multipole-to-Local translations using complex arithmetic.
+
+*   **Control:** The order of cell evaluation (Near-field vs. Far-field) is driven by the Golay-controlled frontier.
+
+
+
+== Modules
+
+
+
+=== Core
+
+*   +kak_decomposition.scm+: Main logic for KAK-apply and frontier management.
+
+*   +golay_frontier.scm+: (Dependency) logic for calculating entropy/tau from info-bits.
+
+
+
+=== Extensions
+
+*   +fmm_on_goppa_grid.scm+: Applies the core logic to physics/math simulations.
+
+
+
+== Usage Examples
+
+
+
+=== Running a KAK Decomposition
+
+
+
+  (import kak_decomposition)
+
+
+
+  ;; Define a simple graph
+
+  (define my-graph (alist->hash-table '((A . ((B . 1.0) (C . 2.0)))
+
+                                        (B . ((D . 1.0)))
+
+                                        (C . ((D . 5.0)))
+
+                                        (D . ()))))
+
+
+
+  ;; Run decomposition with Golay control
+
+  ;; 0 bits = Low Entropy = Stack Mode
+
+  (define-values (dists tau adaptive-front)
+
+    (KAK-apply-golay my-graph '(A) 10.0 5 0))
+
+
+
+=== Running FMM Simulation
+
+
+
+  (import module.fmm.fmm-goppa)
+
+
+
+  ;; Run the demo showing the difference between
+
+  ;; Low Entropy (DFS) and High Entropy (BFS) execution order
+
+  (demo-cartan-golay)
+
+
+
+== Dependencies
+
+
+
+This project is written in **Chicken Scheme**.
+
+
+
+*   +srfi-1+ (Lists)
+
+*   +srfi-69+ (Hash Tables)
+
+*   +srfi-133+ (Vectors)
+
+*   +chicken base/format/sort+
