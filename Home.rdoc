@@ -20,9 +20,9 @@ Traditional graph traversal algorithms usually commit to a specific data structu
 
 
 
-*   **Low Entropy (Low Hamming Weight):** The frontier acts as a +Stack+ (Depth-First Search).
+* **Low Entropy (Low Hamming Weight):** The frontier acts as a +Stack+ (Depth-First Search).
 
-*   **High Entropy (High Hamming Weight):** The frontier acts as a +Queue+ (Breadth-First Search).
+* **High Entropy (High Hamming Weight):** The frontier acts as a +Queue+ (Breadth-First Search).
 
 
 
@@ -38,11 +38,11 @@ Located in +core/kak_decomposition.scm+.
 
 Implements a level-by-level graph decomposition algorithm using **Cartan log-space coefficients**.
 
-*   **Input:** An adjacency graph, source nodes, and a bound +B+.
+* **Input:** An adjacency graph, source nodes, and a bound +B+.
 
-*   **Logic:** It uses the adaptive frontier to propagate distances. Edge weights are scaled by Cartan coefficients (+a_k+) at every step of the decomposition.
+* **Logic:** It uses the adaptive frontier to propagate distances. Edge weights are scaled by Cartan coefficients (+a_k+) at every step of the decomposition.
 
-*   **Output:** A hash table of shortest distances influenced by the geometric "curvature" of the decomposition levels.
+* **Output:** A hash table of shortest distances influenced by the geometric "curvature" of the decomposition levels.
 
 
 
@@ -52,11 +52,11 @@ Located in +module/fmm/fmm_on_goppa_grid.scm+.
 
 
 
-An implementation of the **Fast Multipole Method** over a geometric configuration known as a **Goppa Grid** (points distributed on the unit circle/complex plane).
+An implementation of the **Fast Multipole Method** over a geometric configuration known as a **Goppa G  rid** (points distributed on the unit circle/complex plane).
 
-*   **P2M / M2L:** Implements Particle-to-Multipole and Multipole-to-Local translations using complex arithmetic.
+* **P2M / M2L:** Implements Particle-to-Multipole and Multipole-to-Local translations using complex arithmetic.
 
-*   **Control:** The order of cell evaluation (Near-field vs. Far-field) is driven by the Golay-controlled frontier.
+* **Control:** The order of cell evaluation (Near-field vs. Far-field) is driven by the Golay-controlled frontier.
 
 
 
@@ -66,15 +66,15 @@ An implementation of the **Fast Multipole Method** over a geometric configuratio
 
 === Core
 
-*   +kak_decomposition.scm+: Main logic for KAK-apply and frontier management.
+* +kak_decomposition.scm+: Main logic for KAK-apply and frontier management.
 
-*   +golay_frontier.scm+: (Dependency) logic for calculating entropy/tau from info-bits.
+* +golay_frontier.scm+: (Dependency) logic for calculating entropy/tau from info-bits.
 
 
 
 === Extensions
 
-*   +fmm_on_goppa_grid.scm+: Applies the core logic to physics/math simulations.
+* +fmm_on_goppa_grid.scm+: Applies the core logic to physics/math simulations.
 
 
 
@@ -136,10 +136,10 @@ This project is written in **Chicken Scheme**.
 
 
 
-*   +srfi-1+ (Lists)
+* +srfi-1+ (Lists)
 
-*   +srfi-69+ (Hash Tables)
+* +srfi-69+ (Hash Tables)
 
-*   +srfi-133+ (Vectors)
+* +srfi-133+ (Vectors)
 
-*   +chicken base/format/sort+
+* +chicken base/format/sort+
