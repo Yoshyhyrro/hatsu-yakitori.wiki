@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 = Hatsu Yakitori
 
 **Hatsu Yakitori** 是一個實驗性的 Scheme 函式庫，探索 *幾何分解*、*編碼理論* 和 *控制流* 的交集。
