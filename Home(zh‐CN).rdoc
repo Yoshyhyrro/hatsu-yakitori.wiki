@@ -1,0 +1,81 @@
+= Hatsu Yakitori
+
+**Hatsu Yakitori** 是一个实验性的 Scheme 函式库，探索 *几何分解*、*编码理论* 和 *控制流* 的交集。
+
+它实现了一个自适应算法边界，根据 *高雷码* 信息比特的熵在 *DFS (栈)* 和 *BFS (队列)* 策略之间切换。这个逻辑被应用到 KAK (Cartan) 图分解和高帕网格上的快速多极子方法 (FMM)。
+
+== 核心概念
+
+该函式库建立在三个理论支柱之上：
+
+=== 1. 自适应高雷边界
+
+传统的图遍历算法通常会选择特定的数据结构（栈或队列）。本函式库引入了 +K-frontier-adaptive+，它根据信息论动态选择其模式：
+
+* *低熵（低汉明重量）：* 边界作为 +Stack+（深度优先搜索）工作。
+* *高熵（高汉明重量）：* 边界作为 +Queue+（广度优先搜索）工作。
+
+这允许算法根据输入向量 (+info-bits+) 来 "放松" 或 "收紧" 搜索策略。
+
+=== 2. KAK (Cartan) 分解
+
+位于 +core/kak_decomposition.scm+。
+
+实现了使用 *Cartan 对数空间系数* 的逐级图分解算法。
+
+* *输入：* 相邻图、源节点和边界 +B+。
+* *逻辑：* 它使用自适应边界来传播距离。边权重在分解的每一步被 Cartan 系数 (+a_k+) 缩放。
+* *输出：* 受分解级别几何 "曲率" 影响的最短距离哈希表。
+
+=== 3. 高帕网格上的 FMM
+
+位于 +module/fmm/fmm_on_goppa_grid.scm+。
+
+在称为 *高帕网格*（分布在单位圆/复平面上的点）的几何配置上实现 *快速多极子方法*。
+
+* *P2M / M2L：* 使用复数运算实现 "粒子到多极子" 和 "多极子到局部" 转译。
+* *控制：* 单元格求值的顺序（近场 vs. 远场）由高雷边界驱动。
+
+== 模块
+
+=== Core
+
+* +kak_decomposition.scm+：KAK-apply 和边界管理的主要逻辑。
+* +golay_frontier.scm+：（依赖）从 info-bits 计算熵/tau 的逻辑。
+
+=== Extensions
+
+* +fmm_on_goppa_grid.scm+：将核心逻辑应用于物理/数学模拟。
+
+== 使用范例
+
+=== 执行 KAK 分解
+
+  (import kak_decomposition)
+
+  ;; 定义一个简单图
+  (define my-graph (alist->hash-table '((A . ((B . 1.0) (C . 2.0)))
+                                        (B . ((D . 1.0)))
+                                        (C . ((D . 5.0)))
+                                        (D . ()))))
+
+  ;; 使用高雷控制执行分解
+  ;; 0 bits = 低熵 = 栈模式
+  (define-values (dists tau adaptive-front)
+    (KAK-apply-golay my-graph '(A) 10.0 5 0))
+
+=== 执行 FMM 模拟
+
+  (import module.fmm.fmm-goppa)
+
+  ;; 执行演示，显示低熵 (DFS) 和高熵 (BFS) 执行顺序之间的差异
+  (demo-cartan-golay)
+
+== 依赖
+
+本项目以 *Chicken Scheme* 编写。
+
+* +srfi-1+（列表）
+* +srfi-69+（哈希表）
+* +srfi-133+（向量）
+* +chicken base/format/sort+
