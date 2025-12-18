@@ -1,3 +1,69 @@
+## Motivation: From Morton Order to Lie Groups
+
+### Morton Order as Hierarchical Decomposition
+
+**Morton order** (Z-order curve) is a space-filling curve that maps multi-dimensional space into one dimension:
+
+```
+  y
+  3 | 12 13 14 15
+  2 |  8  9 10 11
+  1 |  4  5  6  7
+  0 |  0  1  2  3
+    +-------------> x
+```
+
+Coordinates are interleaved via bit operations:
+- $(x, y) = (2, 3)$ → `x = 10₂, y = 11₂` → Morton = `1101₂ = 13`
+
+### Why Morton Order Implies Lie Structure
+
+The essence of Morton ordering:
+1. **Hierarchical binary tree structure** (quadtree/octree)
+2. At each level $k$, space is partitioned into $2^k \times 2^k$ cells
+3. Inter-level transitions = **scaling transformations** $x \mapsto 2x$
+
+The relationship between coordinates $(x_k, y_k)$ at level $k$ satisfies:
+
+$$
+(x_{k+1}, y_{k+1}) = 2 \cdot (x_k, y_k) + (\delta_x, \delta_y)
+$$
+
+This is an **affine transformation group** action:
+
+$$
+g = \begin{pmatrix} 2 & 0 & \delta_x \\ 0 & 2 & \delta_y \\ 0 & 0 & 1 \end{pmatrix}
+$$
+
+### From Affine Groups to KAK Decomposition
+
+This affine transformation group $\mathrm{Aff}(2)$ admits an **Iwasawa decomposition** $G = KAN$:
+
+$$
+\begin{pmatrix} 2 & 0 & \delta_x \\ 0 & 2 & \delta_y \\ 0 & 0 & 1 \end{pmatrix}
+= \underbrace{\begin{pmatrix} \cos\theta & -\sin\theta & 0 \\ \sin\theta & \cos\theta & 0 \\ 0 & 0 & 1 \end{pmatrix}}_{K}
+\underbrace{\begin{pmatrix} e^{a} & 0 & 0 \\ 0 & e^{a} & 0 \\ 0 & 0 & 1 \end{pmatrix}}_{A}
+\underbrace{\begin{pmatrix} 1 & 0 & t_x \\ 0 & 1 & t_y \\ 0 & 0 & 1 \end{pmatrix}}_{N}
+$$
+
+where:
+- $K$: rotation (controls search direction)
+- $A$: scaling (corresponds to hierarchy level $k$ via $a = k \ln 2$)
+- $N$: translation (local offset)
+
+### Connection to Our Implementation
+
+In our codebase:
+- **Cartan coefficients** $a_k = \exp(k \ln B / n)$ correspond to Morton hierarchy levels
+- **Golay codes** control the $K$ component (search strategy selection)
+- **Graph traversal** implements the $N$ component (local transitions)
+
+Thus: **Morton order = concrete instance of KAK decomposition**
+
+The key insight is that what appears as an ad-hoc "hierarchical data structure" is actually a manifestation of deep Lie-theoretic structure.
+
+---
+
 ## Representation-Theoretic View
 
 ### Frontier State Space as a Module
@@ -251,8 +317,10 @@ The Golay encoding defines a **latent space** of traversal strategies. This spac
 2. **Coding Theory**: MacWilliams, F. J., & Sloane, N. J. A. (1977). *The Theory of Error-Correcting Codes*
 3. **Computational Geometry**: de Berg, M., et al. (2008). *Computational Geometry: Algorithms and Applications*
 4. **Fast Multipole Methods**: Greengard, L., & Rokhlin, V. (1987). "A Fast Algorithm for Particle Simulations"
+5. **Space-Filling Curves**: Sagan, H. (1994). *Space-Filling Curves*
 
 ---
 
-**Document Status**: Draft v1.0  
-**Last Updated**: 2025-12-18
+**Document Status**: Draft v1.1  
+**Last Updated**: 2025-12-18  
+**License**: CC BY-SA 4.0
