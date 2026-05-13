@@ -144,5 +144,5 @@ This project is written in **Chicken Scheme**.
 
 * +chicken base/format/sort+
 
-<img width="927" height="798" alt="スクリーンショット 2026-05-13 122114" src="https://github.com/user-attachments/assets/500905ee-f5f3-4f43-afda-2813fb847983" />
+
 
