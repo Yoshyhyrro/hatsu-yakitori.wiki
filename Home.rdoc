@@ -1,148 +1,263 @@
 **Hatsu Yakitori** is an experimental Scheme library that explores the intersection of **Geometric Decomposition**, **Coding Theory**, and **Control Flow**.
-
-
-
-It implements an adaptive algorithmic frontier that switches between **DFS (Stack)** and **BFS (Queue)** strategies based on the entropy of **Golay Code** information bits. This logic is applied to KAK (Cartan) Graph Decomposition and Fast Multipole Methods (FMM) on Goppa Grids.
-
-
+It implements an adaptive algorithmic frontier that switches between **DFS (Stack)** and **BFS (Queue)** strategies based on the entropy of **Golay Code** information bits. This logic is applied to KAK (Cartan) Graph Decomposition and Fast Multipole Methods (FMM) on Goppa Grids. Core algorithms are formally verified in **Lean 4** using the Mathlib library.
 
 == Core Concepts
 
-
-
-The library is built upon three theoretical pillars:
-
-
+The library is built upon three theoretical pillars.
 
 === 1. Adaptive Golay Frontier
 
-Traditional graph traversal algorithms usually commit to a specific data structure (Stack or Queue). This library introduces the +K-frontier-adaptive+, which dynamically selects its mode based on information theory:
+Traditional graph traversal algorithms usually commit to a specific data structure (Stack or Queue). This library introduces the +make-adaptive-frontier+, which dynamically selects its mode based on the Hamming weight τ of an +info-bits+ integer.
 
+The transition boundary is **τ = 12**, corresponding to the dodecad codeword class. The five weight classes +{0, 8, 12, 16, 24}+ are the only nonzero weights in the extended binary Golay code:
 
+{| class="wikitable"
+|-
+! τ (Golay weight) !! Golay class !! Frontier mode !! Traversal strategy
+|-
+| 0 || Empty codeword (w0) || Stack || DFS
+|-
+| 8 || Octad (w8) || Stack || DFS
+|-
+| 12 || Dodecad (w12) || Queue || BFS
+|-
+| 16 || Complement octad (w16) || Queue || BFS
+|-
+| 24 || Full support (w24) || Queue || BFS
+|}
 
-* **Low Entropy (Low Hamming Weight):** The frontier acts as a +Stack+ (Depth-First Search).
+This boundary is formally verified in Lean 4:
 
-* **High Entropy (High Hamming Weight):** The frontier acts as a +Queue+ (Breadth-First Search).
+  def FrontierMode.ofTau (tau : ℕ) : FrontierMode :=
+    if tau < 12 then .stack else .queue
 
+The intuition: low Hamming weight represents low entropy (sparse information), which calls for the focused depth-first strategy. High Hamming weight represents high entropy (dense information), which benefits from the level-by-level breadth-first strategy.
 
-
-This allows the algorithm to "relax" or "tighten" its search strategy based on the input vector (+info-bits+).
-
-
+The five weight classes are provably distinguishable in 11-dimensional affine space, with minimum pairwise height separation of 4/3 (the Hida eigenvalue ratio at p = 3). The orbit sizes in the Golay code are +{1, 759, 2576, 759, 1}+, totalling +2¹² = 4096+ codewords.
 
 === 2. KAK (Cartan) Decomposition
 
 Located in +core/kak_decomposition.scm+.
 
-
-
 Implements a level-by-level graph decomposition algorithm using **Cartan log-space coefficients**.
 
 * **Input:** An adjacency graph, source nodes, and a bound +B+.
-
 * **Logic:** It uses the adaptive frontier to propagate distances. Edge weights are scaled by Cartan coefficients (+a_k+) at every step of the decomposition.
-
 * **Output:** A hash table of shortest distances influenced by the geometric "curvature" of the decomposition levels.
 
-
+The Cartan coefficients at each decomposition level play a role analogous to the multipole expansion order in FMM — both control the approximation quality at a given geometric scale.
 
 === 3. FMM on Goppa Grid
 
 Located in +module/fmm/fmm_on_goppa_grid.scm+.
 
+An implementation of the **Fast Multipole Method** over a geometric configuration known as a **Goppa Grid** (points distributed on the complex unit circle). The order of cell evaluation (Near-field vs. Far-field) is driven by the Golay-controlled frontier.
 
+==== Grid Construction
 
-An implementation of the **Fast Multipole Method** over a geometric configuration known as a **Goppa G  rid** (points distributed on the unit circle/complex plane).
+The Goppa grid places N points uniformly on the complex unit circle:
 
-* **P2M / M2L:** Implements Particle-to-Multipole and Multipole-to-Local translations using complex arithmetic.
+  point_k = e^(2πik/N) = cos(2πk/N) + i·sin(2πk/N)
 
-* **Control:** The order of cell evaluation (Near-field vs. Far-field) is driven by the Golay-controlled frontier.
+Implemented as +(cons (cos θ) (sin θ))+ pairs, where all complex arithmetic (+c-add+, +c-sub+, +c-mul+, +c-div+, +c-pow+) is handled via hand-rolled cons-pair operations. The parameters +q+ and +m+ in +make-goppa-grid+ are reserved for future Goppa code parameterization.
 
+==== Near-field vs. Far-field Decision
 
+For each hierarchy cell, the distance from the target to the cell center is computed, and compared against an admissibility radius (default 0.5):
+
+  (dist (c-abs (c-sub target-pos level-center)))
+  (is-near-field (< dist 0.5))
+
+Formally, the near-field predicate is defined as:
+
+  noncomputable def FmmInput.isNearField (input : FmmInput) (cell : FmmCell) : Prop :=
+    input.cellDistance cell < input.config.admissibilityRadius
+
+This predicate drives the kernel branch selection: near-field cells use direct summation (+directSum+), far-field cells use the multipole expansion (+multipole+). The equivalence is machine-checked:
+
+  step.kernelBranch = .directSum ↔ cellDistance < admissibilityRadius
+
+==== Near-field Branch: Direct Sum
+
+For each source index in the cell (excluding the target itself):
+
+  val = charge_s / (target_pos - source_pos)
+  total_potential += val
+
+Mathematically: **φ_near = Σᵢ qᵢ / (z_target − zᵢ)**
+
+==== Far-field Branch: P2M (Particle to Multipole)
+
+The k-th multipole moment accumulates source contributions:
+
+  M_k = Σᵢ qᵢ · (zᵢ − center)^k     k = 0, 1, ..., order−1
+
+Scheme implementation in +p2m-kernel+:
+
+  (do ((k 0 (+ k 1))) ((= k order))
+    (let* ((term-pow (c-pow delta k))
+           (term (c-mul q-complex term-pow)))
+      (vector-set! M k (c-add (vector-ref M k) term))))
+
+Formally verified as +FmmInput.p2mCoeffs+ in Lean, with the coefficient vector length provably equal to +order+.
+
+==== Far-field Branch: M2L (Multipole to Local)
+
+The local coefficients are computed via binomial translation:
+
+  L_j = Σ_k M_k · (−1)^k · C(j+k, k) / (z_target − z_center)^(j+k+1)
+
+where +C(n,k)+ is the binomial coefficient. Scheme:
+
+  (let* ((binom (exact->inexact (nCk (+ j k) k)))
+         (sign (if (odd? k) -1.0 1.0))
+         (denom-pow (c-pow z-diff (+ j k 1)))
+         (factor (c-div (cons (* sign binom) 0.0) denom-pow))
+         (term (c-mul (vector-ref M k) factor)))
+    (set! sum (c-add sum term)))
+
+The evaluated contribution to the potential is the zeroth local coefficient +L[0]+. Formally:
+
+  noncomputable def MultipolePayload.leadingLocalCoeff (payload : MultipolePayload) : Potential :=
+    payload.localCoeffs.getD 0 0
+
+==== Evaluation Loop
+
+  initialize frontier with all hierarchy levels
+  while frontier not empty:
+      pop level (Stack → LIFO,  Queue → FIFO)
+      compute cell center and distance to target
+      if near-field  →  direct sum over cell sources
+      if far-field   →  P2M then M2L, accumulate L[0]
+
+The Golay weight of +info-bits+ determines whether level processing is DFS (low entropy, explores deep cells first) or BFS (high entropy, processes level by level). The total potential after each step satisfies:
+
+  updatedState.totalPotential = previousPotential + delta
+
+This additive increment property is machine-checked for both branches.
+
+== Mathematical Foundations
+
+=== Galois Height Function
+
+The library uses a **Galois height function** to measure representation dimension on a logarithmic scale normalized to the M₂₄ action:
+
+  h(n) = 8 · log(n) / log(24)
+
+Key proven properties:
+
+* +h(0) = 0+, +h(24) = 8+ (= galoisHeightBound)
+* Monotone for positive arguments: +a ≤ b → h(a) ≤ h(b)+
+* Non-negative: +h(n) ≥ 0+ for all n
+* Bounded: +h(n) ≤ 8+ for +0 < n ≤ 24+
+* Yang-Baxter compatible: +h(gcd(m,n)) ≤ min(h(m), h(n))+
+
+The logarithmic scaling encodes a semistability condition: only representations with polynomial growth (cycle length ≤ 24) lie in the semistable locus of the projective toric variety associated with M₂₄.
+
+=== Octad Weight Distinguishability
+
+The standard Golay weights +{0, 8, 12, 16, 24}+ map to height values +{0, 8/3, 4, 16/3, 8}+. These are provably distinguishable in 11-dimensional affine space with minimum pairwise separation:
+
+  |h(w₁) − h(w₂)| ≥ 4/3     for distinct standard weights w₁, w₂
+
+The bound 4/3 is the **Hida eigenvalue ratio** arising from Ariki-Koike parameter r = 3 (cyclotomic ramification at p = 3, with e = 2, f = 4).
+
+The complement involution +w ↦ 24 − w+ satisfies:
+
+  h(w) + h(complement(w)) = 8
+
+The dodecad w12 = 12 is the unique fixed point of this involution. The palindromic orbit sizes +{1, 759, 2576, 759, 1}+ confirm the weight enumerator symmetry.
+
+=== Connection to Coding Theory
+
+The M₂₄ rigid triple has conjugacy classes of orders 2, 3, and 8 with sizes 276, 1288, and 759. The class of order 8 has exactly 759 elements, matching the octad orbit size. The complement involution is compatible with cyclotomic ramification: +e₂ · e₃ = 4 · 2 = 8 = galoisHeightBound+.
+
+== Formal Verification
+
+Core algorithms are formally verified in **Lean 4** using the Mathlib library across two files:
+
+=== MachineConstants.lean
+
+* +GolayWeight+ — inductive type with five constructors +{w0, w8, w12, w16, w24}+, +DecidableEq+, and +Fintype+ instances
+* +galoisHeight+ — logarithmic height function with proofs of non-negativity, monotonicity, and Yang-Baxter compatibility
+* +octadHeight_wellSeparated+ — the 4/3 minimum separation theorem via 25-case exhaustive analysis
+* +octad_distinguishability+ — distinguishability in A¹¹ exceeds the numerical tolerance +1e-10+
+* +affine_embedding_injective+ — injectivity of the affine embedding on standard weights
+* +GolayWeight.height_add_complement_height+ — the complement symmetry +h(w) + h(S(w)) = 8+
+* +GolayWeight.total_codewords+ — +1 + 759 + 2576 + 759 + 1 = 2¹²+ verified by +native_decide+
+
+=== FMM.lean
+
+* +FmmEvalState.WellFormed+ — state invariant preserving +frontierMode+ and +golayWeight+ across +pushLevel+ and +popLevel+ operations
+* +FmmDirectSumUpdate+ / +FmmMultipoleUpdate+ — branch-specific update relations with potential increment proofs
+* +FmmExecution+ — unified execution relation covering both branches
+* +FmmTransition+ — semantic shell distinguishing near-field and far-field transitions with geometric distance witnesses
+* +initialState_wellFormed+ — the initial state (all levels pending, zero potential) satisfies the well-formedness predicate
+* +smallOracle_ci_gate+ — CI gate for the minimal far-field oracle: one-step execution reaches +totalPotential = 1+
+* +smallNearOracle_ci_gate+ — CI gate for the minimal near-field oracle: direct-sum step reaches +totalPotential = 1+
+* +smallBranchCoverage_ci_gate+ — both CI gates combined, providing concrete branch coverage
+
+Key verified implications:
+
+  step.kernelBranch = .directSum  ↔  cellDistance < admissibilityRadius
+  step.kernelBranch = .multipole  ↔  admissibilityRadius ≤ cellDistance
+  updatedState.totalPotential = step.nextState.totalPotential + delta
 
 == Modules
 
-
-
 === Core
 
-* +kak_decomposition.scm+: Main logic for KAK-apply and frontier management.
-
-* +golay_frontier.scm+: (Dependency) logic for calculating entropy/tau from info-bits.
-
-
+* +kak_decomposition.scm+ — Main logic for KAK-apply and frontier management.
+* +golay_frontier.scm+ — Logic for calculating entropy/tau from info-bits.
 
 === Extensions
 
-* +fmm_on_goppa_grid.scm+: Applies the core logic to physics/math simulations.
+* +fmm_on_goppa_grid.scm+ — Applies the core logic to physics/math simulations.
 
+=== Lean 4 Proofs
 
+* +HatsuYakitori/MachineConstants.lean+ — Golay weight theory, Galois height function, octad distinguishability.
+* +HatsuYakitori/FMM.lean+ — FMM state model, well-formedness preservation, kernel branch correctness.
 
 == Usage Examples
 
-
-
 === Running a KAK Decomposition
 
-
-
   (import kak_decomposition)
-
-
-
   ;; Define a simple graph
-
   (define my-graph (alist->hash-table '((A . ((B . 1.0) (C . 2.0)))
-
                                         (B . ((D . 1.0)))
-
                                         (C . ((D . 5.0)))
-
                                         (D . ()))))
-
-
-
   ;; Run decomposition with Golay control
-
-  ;; 0 bits = Low Entropy = Stack Mode
-
+  ;; 0 bits = Low Entropy (τ=0) = Stack Mode (DFS)
   (define-values (dists tau adaptive-front)
-
     (KAK-apply-golay my-graph '(A) 10.0 5 0))
-
-
 
 === Running FMM Simulation
 
-
-
   (import module.fmm.fmm-goppa)
-
-
-
   ;; Run the demo showing the difference between
-
   ;; Low Entropy (DFS) and High Entropy (BFS) execution order
-
   (demo-cartan-golay)
 
+The demo constructs a 64-point Goppa grid (unit circle), organises sources into four hierarchy levels, and evaluates the potential at index 0 under two Golay configurations:
 
+  --- Run 1: Low Entropy (Stack/DFS) ---
+  ;; info-bits = 0  →  τ = 0  →  Stack  →  deepest level processed first
+
+  --- Run 2: High Entropy (Queue/BFS) ---
+  ;; info-bits = #xFFF  →  τ = 12  →  Queue  →  level-by-level processing
+
+Both runs compute the same total potential; only the processing order differs.
 
 == Dependencies
 
-
-
 This project is written in **Chicken Scheme**.
 
-
-
 * +srfi-1+ (Lists)
-
 * +srfi-69+ (Hash Tables)
-
 * +srfi-133+ (Vectors)
-
 * +chicken base/format/sort+
 
-
-
+Lean 4 proofs depend on **Mathlib** (specifically +Mathlib.Data.Complex.Basic+ and +Mathlib.GroupTheory.GroupAction.Iwasawa+).
