@@ -54,6 +54,23 @@ Sample +--list-caps+ output:
   INFO[CAPS008]: c-abi=not-packaged-in-this-slice
   INFO[CAPS009]: input=generated-or-s-expression-file
 
+Sample +--check-env+ output:
+
+  INFO[ENV001]: fmm-cli-version=0.1.0
+  INFO[ENV002]: machine-epsilon=<platform value>
+  INFO[ENV003]: kernel-import=ok, sample-grid-size=8
+  INFO[ENV004]: default-near-field-cutoff=0.5
+  INFO[ENV005]: problem-file-input=enabled
+
+Sample +--check+ output:
+
+  INFO[CHECK001]: machine-epsilon is available and positive
+  INFO[CHECK002]: near-field cutoff constant is available
+  INFO[CHECK003]: grid generation returned the expected particle count
+  INFO[CHECK004]: hierarchy generation produced at least one cell
+  INFO[CHECK005]: FMM evaluation returned a numeric complex pair
+  INFO[CHECK006]: summary passed=5 failed=0
+
 === Common CLI Runs
 
 The CLI supports default compute mode and the operational modes +--dry-run+, +--benchmark+, +--check+, +--check-env+, +--list-caps+, and +--explain TOPIC+.
