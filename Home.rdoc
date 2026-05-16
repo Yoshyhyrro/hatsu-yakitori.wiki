@@ -44,6 +44,16 @@ These are the fastest way to inspect what the package can do:
 Use +--check-env+ to verify that the packaged kernel imports correctly.
 Use +--check+ for a lightweight self-diagnosis over constants, grid generation, hierarchy generation, and one synthetic FMM evaluation.
 
+Sample +--list-caps+ output:
+
+  INFO[CAPS001]: command-modes=compute,help,check-env,list-caps,dry-run,benchmark,check,explain
+  INFO[CAPS002]: runtime=CHICKEN Scheme
+  INFO[CAPS003]: threading=requested-via-cli,fallback=1
+  INFO[CAPS004]: near-field-cutoff=fixed-at-0.5
+  INFO[CAPS005]: precision-control=mapped-to-effective-order
+  INFO[CAPS008]: c-abi=not-packaged-in-this-slice
+  INFO[CAPS009]: input=generated-or-s-expression-file
+
 === Common CLI Runs
 
 The CLI supports default compute mode and the operational modes +--dry-run+, +--benchmark+, +--check+, +--check-env+, +--list-caps+, and +--explain TOPIC+.
