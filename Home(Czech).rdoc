@@ -4,6 +4,62 @@
 
 Implementuje adaptivní algoritmickou hranici, která přepíná mezi strategiemi *DFS (Stack)* a *BFS (Queue)* na základě entropie informačních bitů *Golayova kódu*. Tato logika je aplikována na rozklad grafu KAK (Cartan) a metody rychlé multipolární aproximace (FMM) na Goppaových mřížkách.
 
+== Debian balíček FMM
+
+Pro Linux je k dispozici samostatná spin-off řada release s CLI pro FMM. Aktuální publikovaný balíček je +hatsu-fmm_0.0.1_amd64.deb+ na release stránce +fmm-v0.4.1+.
+
+  https://github.com/Yoshyhyrro/hatsu-yakitori/releases/tag/fmm-v0.4.1
+
+Nainstalované cesty:
+
+* spustitelný soubor: +/usr/bin/hatsu-fmm+
+* poznámky k balíčku: +/usr/share/doc/hatsu-fmm/README.Debian+
+
+=== Rychlý start
+
+  curl -LO https://github.com/Yoshyhyrro/hatsu-yakitori/releases/download/fmm-v0.4.1/hatsu-fmm_0.0.1_amd64.deb
+  sudo apt install ./hatsu-fmm_0.0.1_amd64.deb
+  hatsu-fmm --check-env
+  hatsu-fmm --check
+
+=== Základní příkazy
+
+  hatsu-fmm --help
+  hatsu-fmm --check-env
+  hatsu-fmm --list-caps
+  hatsu-fmm --check
+
++--check-env+ ověřuje import jádra a základní konstanty prostředí.
++--check+ spouští lehkou autodiagnostiku: konstanty, generování mřížky, generování hierarchie a jeden syntetický FMM běh.
+
+Ukázka výstupu +--list-caps+:
+
+  INFO[CAPS001]: command-modes=compute,help,check-env,list-caps,dry-run,benchmark,check,explain
+  INFO[CAPS002]: runtime=CHICKEN Scheme
+  INFO[CAPS008]: c-abi=not-packaged-in-this-slice
+  INFO[CAPS009]: input=generated-or-s-expression-file
+
+Ukázka výstupu +--check-env+:
+
+  INFO[ENV001]: fmm-cli-version=0.1.0
+  INFO[ENV002]: machine-epsilon=<platform value>
+  INFO[ENV003]: kernel-import=ok, sample-grid-size=8
+  INFO[ENV004]: default-near-field-cutoff=0.5
+
+Ukázka výstupu +--check+:
+
+  INFO[CHECK001]: machine-epsilon is available and positive
+  INFO[CHECK005]: FMM evaluation returned a numeric complex pair
+  INFO[CHECK006]: summary passed=5 failed=0
+
+=== Aktuální omezení
+
+* runtime: CHICKEN Scheme
+* +--threads+ je přijímáno, ale běh zůstává jednovláknový
+* +--theta+ je přijímáno kvůli stabilitě rozhraní, ale vyhodnocení stále používá vestavěný cutoff
+* bez +--input+ CLI používá syntetickou úlohu
+* C ABI není v tomto balíčku publikováno
+
 == Základní koncepty
 
 Knihovna je postavena na třech teoretických pilířích:
@@ -29,7 +85,7 @@ Implementuje algoritmus rozkladu grafu úroveň po úrovni s použitím *koefici
 
 === 3. FMM na Goppaově mřížce
 
-Umístěna v +module/fmm/fmm_on_goppa_grid.scm+.
+Umístěna v +modules/fmm/fmm_on_goppa_grid.scm+.
 
 Implementace *metody rychlé multipolární aproximace* na geometrické konfiguraci známé jako *Goppaova mřížka* (body distribuované na jednotkové kružnici/komplexní rovině).
 
@@ -66,11 +122,11 @@ Implementace *metody rychlé multipolární aproximace* na geometrické konfigur
 
 === Spuštění simulace FMM
 
-  (import module.fmm.fmm-goppa)
+  (import fmm_on_goppa_grid)
 
   ;; Spustíme demo znázorňující rozdíl mezi
   ;; nízkou entropií (DFS) a vysokou entropií (BFS) pořadím spouštění
-  (demo-cartan-golay)
+  (demo-cartan-fmm)
 
 == Závislosti
 

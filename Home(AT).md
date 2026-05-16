@@ -4,6 +4,72 @@
 
 Sie implementiert eine adaptive algorithmische Frontier, die zwischen den Strategien *DFS (Stack)* und *BFS (Queue)* wechselt – basierend auf der Entropie der Informationsbits des *Golay-Codes*. Diese Logik wird auf die KAK-Graphzerlegung (Cartan) und die Fast-Multipole-Methode (FMM) auf Goppa-Gittern angewendet. Die Kernalgorithmen sind mit **Lean 4** und der Mathlib-Bibliothek formal verifiziert.
 
+## FMM Debian-Paket
+
+Für Linux gibt es jetzt eine separate spin-off Release-Linie mit einem standalone FMM-CLI. Das aktuell veröffentlichte Paket ist `hatsu-fmm_0.0.1_amd64.deb` auf der Release-Seite `fmm-v0.4.1`.
+
+  https://github.com/Yoshyhyrro/hatsu-yakitori/releases/tag/fmm-v0.4.1
+
+Installierte Pfade:
+
+* ausführbare Datei: `/usr/bin/hatsu-fmm`
+* Paketnotizen: `/usr/share/doc/hatsu-fmm/README.Debian`
+
+### Schnellstart
+
+```bash
+curl -LO https://github.com/Yoshyhyrro/hatsu-yakitori/releases/download/fmm-v0.4.1/hatsu-fmm_0.0.1_amd64.deb
+sudo apt install ./hatsu-fmm_0.0.1_amd64.deb
+hatsu-fmm --check-env
+hatsu-fmm --check
+```
+
+### Wichtige Befehle
+
+```bash
+hatsu-fmm --help
+hatsu-fmm --check-env
+hatsu-fmm --list-caps
+hatsu-fmm --check
+```
+
+`--check-env` prüft Kernel-Import und grundlegende Umgebungswerte.
+`--check` führt eine leichte Selbstdiagnose über Konstanten, Gittererzeugung, Hierarchieerzeugung und einen synthetischen FMM-Lauf aus.
+
+Beispielausgabe von `--list-caps`:
+
+```text
+INFO[CAPS001]: command-modes=compute,help,check-env,list-caps,dry-run,benchmark,check,explain
+INFO[CAPS002]: runtime=CHICKEN Scheme
+INFO[CAPS008]: c-abi=not-packaged-in-this-slice
+INFO[CAPS009]: input=generated-or-s-expression-file
+```
+
+Beispielausgabe von `--check-env`:
+
+```text
+INFO[ENV001]: fmm-cli-version=0.1.0
+INFO[ENV002]: machine-epsilon=<platform value>
+INFO[ENV003]: kernel-import=ok, sample-grid-size=8
+INFO[ENV004]: default-near-field-cutoff=0.5
+```
+
+Beispielausgabe von `--check`:
+
+```text
+INFO[CHECK001]: machine-epsilon is available and positive
+INFO[CHECK005]: FMM evaluation returned a numeric complex pair
+INFO[CHECK006]: summary passed=5 failed=0
+```
+
+### Aktuelle Grenzen
+
+* Laufzeit: `CHICKEN Scheme`
+* `--threads` wird akzeptiert, die Ausführung bleibt aber derzeit single-threaded
+* `--theta` wird aus Interface-Stabilitätsgründen akzeptiert, der Evaluator nutzt aber weiterhin den eingebauten cutoff
+* ohne `--input` fällt das CLI auf ein synthetisches Problem zurück
+* ein C ABI wird in diesem Paket nicht ausgeliefert
+
 ## Grundlegende Konzepte
 
 Die Bibliothek baut auf drei theoretischen Grundpfeilern auf:
@@ -47,7 +113,7 @@ Die Cartan-Koeffizienten auf jeder Zerlegungsebene spielen eine ähnliche Rolle 
 
 ### 3. FMM auf dem Goppa-Gitter
 
-Zu finden in `module/fmm/fmm_on_goppa_grid.scm`.
+Zu finden in `modules/fmm/fmm_on_goppa_grid.scm`.
 
 Eine Implementierung der *Fast-Multipole-Methode* auf einer geometrischen Konfiguration, die als *Goppa-Gitter* bekannt ist (Punkte, die auf dem Einheitskreis der komplexen Ebene verteilt sind). Die Reihenfolge der Zellenauswertung (Nahfeld vs. Fernfeld) wird vom Golay-Frontier gesteuert.
 
@@ -246,11 +312,11 @@ updatedState.totalPotential = step.nextState.totalPotential + delta
 ### Ausführen einer FMM-Simulation
 
 ```scheme
-(import module.fmm.fmm-goppa)
+(import fmm_on_goppa_grid)
 
 ;; Demo ausführen, die den Unterschied zwischen
 ;; niedriger Entropie (DFS) und hoher Entropie (BFS) zeigt
-(demo-cartan-golay)
+(demo-cartan-fmm)
 ```
 
 Die Demo erstellt ein Goppa-Gitter mit 64 Punkten (Einheitskreis), organisiert Quellen in vier Hierarchieebenen und wertet das Potential bei Index 0 unter zwei Golay-Konfigurationen aus:

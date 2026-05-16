@@ -4,6 +4,62 @@
 
 它實現了一個自適應演算法邊界，根據 *高雷碼* 資訊比特的熵在 *DFS (棧)* 和 *BFS (佇列)* 策略之間切換。這個邏輯被應用到 KAK (Cartan) 圖分解和高帕網格上的快速多極子方法 (FMM)。
 
+== FMM Debian 套件
+
+Linux 現在有一條獨立的 spin-off release 線，提供 standalone FMM CLI。當前發布的套件是 +hatsu-fmm_0.0.1_amd64.deb+，位於 +fmm-v0.4.1+ release 頁面。
+
+  https://github.com/Yoshyhyrro/hatsu-yakitori/releases/tag/fmm-v0.4.1
+
+安裝後的路徑：
+
+* 可執行檔：+/usr/bin/hatsu-fmm+
+* 套件說明：+/usr/share/doc/hatsu-fmm/README.Debian+
+
+=== 快速開始
+
+  curl -LO https://github.com/Yoshyhyrro/hatsu-yakitori/releases/download/fmm-v0.4.1/hatsu-fmm_0.0.1_amd64.deb
+  sudo apt install ./hatsu-fmm_0.0.1_amd64.deb
+  hatsu-fmm --check-env
+  hatsu-fmm --check
+
+=== 基本命令
+
+  hatsu-fmm --help
+  hatsu-fmm --check-env
+  hatsu-fmm --list-caps
+  hatsu-fmm --check
+
++--check-env+ 用來確認核心匯入與環境常數是否正常。
++--check+ 會執行輕量自檢：常數、網格生成、階層生成，以及一次合成 FMM 計算。
+
++--list-caps+ 輸出範例：
+
+  INFO[CAPS001]: command-modes=compute,help,check-env,list-caps,dry-run,benchmark,check,explain
+  INFO[CAPS002]: runtime=CHICKEN Scheme
+  INFO[CAPS008]: c-abi=not-packaged-in-this-slice
+  INFO[CAPS009]: input=generated-or-s-expression-file
+
++--check-env+ 輸出範例：
+
+  INFO[ENV001]: fmm-cli-version=0.1.0
+  INFO[ENV002]: machine-epsilon=<platform value>
+  INFO[ENV003]: kernel-import=ok, sample-grid-size=8
+  INFO[ENV004]: default-near-field-cutoff=0.5
+
++--check+ 輸出範例：
+
+  INFO[CHECK001]: machine-epsilon is available and positive
+  INFO[CHECK005]: FMM evaluation returned a numeric complex pair
+  INFO[CHECK006]: summary passed=5 failed=0
+
+=== 目前限制
+
+* runtime: CHICKEN Scheme
+* +--threads+ 已保留，但目前仍為單執行緒
+* +--theta+ 為了介面穩定性而保留，但求值器仍使用內建 cutoff
+* 沒有 +--input+ 時，CLI 會退回到合成問題
+* 這個套件不提供 C ABI
+
 == 核心概念
 
 該函式庫建立在三個理論支柱之上：
@@ -29,7 +85,7 @@
 
 === 3. 高帕網格上的 FMM
 
-位於 +module/fmm/fmm_on_goppa_grid.scm+。
+位於 +modules/fmm/fmm_on_goppa_grid.scm+。
 
 在稱為 *高帕網格*（分佈在單位圓/複平面上的點）的幾何配置上實現 *快速多極子方法*。
 
@@ -66,10 +122,10 @@
 
 === 執行 FMM 模擬
 
-  (import module.fmm.fmm-goppa)
+  (import fmm_on_goppa_grid)
 
   ;; 執行演示，顯示低熵 (DFS) 和高熵 (BFS) 執行順序之間的差異
-  (demo-cartan-golay)
+  (demo-cartan-fmm)
 
 == 依賴
 

@@ -4,6 +4,62 @@
 
 它实现了一个自适应算法边界，根据 *高雷码* 信息比特的熵在 *DFS (栈)* 和 *BFS (队列)* 策略之间切换。这个逻辑被应用到 KAK (Cartan) 图分解和高帕网格上的快速多极子方法 (FMM)。
 
+== FMM Debian 软件包
+
+Linux 现在有一条独立的 spin-off release 线，提供 standalone FMM CLI。当前发布的包是 +hatsu-fmm_0.0.1_amd64.deb+，位于 +fmm-v0.4.1+ release 页面。
+
+  https://github.com/Yoshyhyrro/hatsu-yakitori/releases/tag/fmm-v0.4.1
+
+安装后的路径：
+
+* 可执行文件：+/usr/bin/hatsu-fmm+
+* 软件包说明：+/usr/share/doc/hatsu-fmm/README.Debian+
+
+=== 快速开始
+
+  curl -LO https://github.com/Yoshyhyrro/hatsu-yakitori/releases/download/fmm-v0.4.1/hatsu-fmm_0.0.1_amd64.deb
+  sudo apt install ./hatsu-fmm_0.0.1_amd64.deb
+  hatsu-fmm --check-env
+  hatsu-fmm --check
+
+=== 基本命令
+
+  hatsu-fmm --help
+  hatsu-fmm --check-env
+  hatsu-fmm --list-caps
+  hatsu-fmm --check
+
++--check-env+ 用于确认内核导入和环境常量是否正常。
++--check+ 会运行轻量自检：常量、网格生成、层级生成，以及一次合成 FMM 计算。
+
++--list-caps+ 输出示例：
+
+  INFO[CAPS001]: command-modes=compute,help,check-env,list-caps,dry-run,benchmark,check,explain
+  INFO[CAPS002]: runtime=CHICKEN Scheme
+  INFO[CAPS008]: c-abi=not-packaged-in-this-slice
+  INFO[CAPS009]: input=generated-or-s-expression-file
+
++--check-env+ 输出示例：
+
+  INFO[ENV001]: fmm-cli-version=0.1.0
+  INFO[ENV002]: machine-epsilon=<platform value>
+  INFO[ENV003]: kernel-import=ok, sample-grid-size=8
+  INFO[ENV004]: default-near-field-cutoff=0.5
+
++--check+ 输出示例：
+
+  INFO[CHECK001]: machine-epsilon is available and positive
+  INFO[CHECK005]: FMM evaluation returned a numeric complex pair
+  INFO[CHECK006]: summary passed=5 failed=0
+
+=== 当前限制
+
+* runtime: CHICKEN Scheme
+* +--threads+ 已保留，但当前仍然单线程执行
+* +--theta+ 为接口稳定性保留，但求值器仍使用内建 cutoff
+* 不传 +--input+ 时，CLI 会回退到合成问题
+* 这个包不提供 C ABI
+
 == 核心概念
 
 该函式库建立在三个理论支柱之上：
@@ -29,7 +85,7 @@
 
 === 3. 高帕网格上的 FMM
 
-位于 +module/fmm/fmm_on_goppa_grid.scm+。
+位于 +modules/fmm/fmm_on_goppa_grid.scm+。
 
 在称为 *高帕网格*（分布在单位圆/复平面上的点）的几何配置上实现 *快速多极子方法*。
 
@@ -66,10 +122,10 @@
 
 === 执行 FMM 模拟
 
-  (import module.fmm.fmm-goppa)
+  (import fmm_on_goppa_grid)
 
   ;; 执行演示，显示低熵 (DFS) 和高熵 (BFS) 执行顺序之间的差异
-  (demo-cartan-golay)
+  (demo-cartan-fmm)
 
 == 依赖
 
