@@ -1,6 +1,95 @@
 **Hatsu Yakitori** is an experimental Scheme library that explores the intersection of **Geometric Decomposition**, **Coding Theory**, and **Control Flow**.
 It implements an adaptive algorithmic frontier that switches between **DFS (Stack)** and **BFS (Queue)** strategies based on the entropy of **Golay Code** information bits. This logic is applied to KAK (Cartan) Graph Decomposition and Fast Multipole Methods (FMM) on Goppa Grids. Core algorithms are formally verified in **Lean 4** using the Mathlib library.
 
+== FMM Debian Package
+
+The Linux spin-off release line publishes a standalone FMM CLI as a Debian package. The current published asset is +hatsu-fmm_0.0.1_amd64.deb+ on the +fmm-v0.4.1+ release page:
+
+  https://github.com/Yoshyhyrro/hatsu-yakitori/releases/tag/fmm-v0.4.1
+
+After installation, the package exposes the +hatsu-fmm+ command in +/usr/bin/hatsu-fmm+ and package notes in +/usr/share/doc/hatsu-fmm/README.Debian+.
+
+=== Install on Debian or Ubuntu
+
+  curl -LO https://github.com/Yoshyhyrro/hatsu-yakitori/releases/download/fmm-v0.4.1/hatsu-fmm_0.0.1_amd64.deb
+  sudo apt install ./hatsu-fmm_0.0.1_amd64.deb
+
+If you prefer a lower-level install path:
+
+  sudo dpkg -i hatsu-fmm_0.0.1_amd64.deb
+  sudo apt-get -f install
+
+=== First Commands to Run
+
+  hatsu-fmm --help
+  hatsu-fmm --check-env
+  hatsu-fmm --list-caps
+  hatsu-fmm --check
+
+Use +--check-env+ to verify that the packaged kernel imports correctly, and +--check+ for a lightweight self-diagnosis over constants, grid generation, hierarchy generation, and one synthetic FMM evaluation.
+
+=== Everyday CLI Usage
+
+The CLI supports default compute mode and the operational modes +--dry-run+, +--benchmark+, +--check+, +--check-env+, +--list-caps+, and +--explain TOPIC+.
+
+Typical generated-input runs:
+
+  hatsu-fmm --dry-run --grid-size 1000000 -p 12
+  hatsu-fmm --benchmark --grid-size 4096 --iterations 5
+  hatsu-fmm --grid-size 256 --target-index 7 --frontier-bits 4095 --order 12
+
+The most important options in this first packaged slice are:
+
+* +-p+, +--precision INT+ — accuracy target, mapped to +effective-order = max(order, precision)+
+* +-t+, +--threads INT+ — accepted for interface stability; the current runtime still executes with one thread
+* +--theta FLOAT+ — accepted for interface stability; the current kernel still evaluates with the built-in cutoff +0.5+
+* +--grid-size INT+ — particle count for generated problems
+* +--order INT+ — explicit multipole order before precision mapping
+* +--target-index INT+ — target particle within the generated or loaded grid
+* +--frontier-bits INT+ — traversal-policy bits controlling DFS vs. BFS frontier behavior
+* +--iterations INT+ — repetition count for benchmark mode
+
+=== Input File Format
+
+When +--input PATH+ is supplied, +hatsu-fmm+ expects exactly one top-level Scheme form consisting of an association list with a required +grid+ field and optional +charges+, +sources+, and +hierarchy+ fields.
+
+Minimal example:
+
+  (
+    (grid
+      ((1.0 . 0.0)
+       (0.0 . 1.0)
+       (-1.0 . 0.0)
+       (0.0 . -1.0)))
+    (charges
+      (1.0 0.5 -0.5 1.5)))
+
+This exact shape is available in the repository at +examples/fmm/sample_problem.scm+.
+
+Run it with:
+
+  hatsu-fmm --input sample_problem.scm
+  hatsu-fmm --input sample_problem.scm --benchmark --iterations 5
+  hatsu-fmm --explain input
+
+Input notes:
+
+* +grid+ entries may be written as dotted pairs +(x . y)+ or two-element lists +(x y)+
+* +charges+ defaults to +1.0+ for each particle when omitted
+* +sources+ defaults to all particle indices when omitted
+* +hierarchy+ defaults to an automatically generated chunked hierarchy when omitted
+* sequence values may be written as lists or vectors
+
+=== Current Behavior Notes
+
+This Debian package is intentionally narrow in scope. In the current release slice:
+
+* the runtime is CHICKEN Scheme
+* +--threads+ is parsed and reported, but execution is single-threaded
+* +--theta+ is recorded for interface stability, but the evaluator still uses the built-in near-field cutoff
+* without +--input+, the CLI falls back to a generated synthetic problem
+* +--list-caps+ reports the packaged capability surface, including the fact that no C ABI is shipped in this slice
+
 == Core Concepts
 
 The library is built upon three theoretical pillars.
@@ -49,7 +138,7 @@ The Cartan coefficients at each decomposition level play a role analogous to the
 
 === 3. FMM on Goppa Grid
 
-Located in +module/fmm/fmm_on_goppa_grid.scm+.
+Located in +modules/fmm/fmm_on_goppa_grid.scm+.
 
 An implementation of the **Fast Multipole Method** over a geometric configuration known as a **Goppa Grid** (points distributed on the complex unit circle). The order of cell evaluation (Near-field vs. Far-field) is driven by the Golay-controlled frontier.
 
@@ -236,10 +325,10 @@ Key verified implications:
 
 === Running FMM Simulation
 
-  (import module.fmm.fmm-goppa)
+  (import fmm_on_goppa_grid)
   ;; Run the demo showing the difference between
   ;; Low Entropy (DFS) and High Entropy (BFS) execution order
-  (demo-cartan-golay)
+  (demo-cartan-fmm)
 
 The demo constructs a 64-point Goppa grid (unit circle), organises sources into four hierarchy levels, and evaluates the potential at index 0 under two Golay configurations:
 
