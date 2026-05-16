@@ -145,20 +145,11 @@ Traditional graph traversal algorithms usually commit to a specific data structu
 
 The transition boundary is **τ = 12**, corresponding to the dodecad codeword class. The five weight classes +{0, 8, 12, 16, 24}+ are the only nonzero weights in the extended binary Golay code:
 
-{| class="wikitable"
-|-
-! τ (Golay weight) !! Golay class !! Frontier mode !! Traversal strategy
-|-
-| 0 || Empty codeword (w0) || Stack || DFS
-|-
-| 8 || Octad (w8) || Stack || DFS
-|-
-| 12 || Dodecad (w12) || Queue || BFS
-|-
-| 16 || Complement octad (w16) || Queue || BFS
-|-
-| 24 || Full support (w24) || Queue || BFS
-|}
+* +τ = 0+ — Empty codeword (w0) — Stack — DFS
+* +τ = 8+ — Octad (w8) — Stack — DFS
+* +τ = 12+ — Dodecad (w12) — Queue — BFS
+* +τ = 16+ — Complement octad (w16) — Queue — BFS
+* +τ = 24+ — Full support (w24) — Queue — BFS
 
 This boundary is formally verified in Lean 4:
 
