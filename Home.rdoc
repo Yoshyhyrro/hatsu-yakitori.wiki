@@ -3,11 +3,24 @@ It implements an adaptive algorithmic frontier that switches between **DFS (Stac
 
 == FMM Debian Package
 
-The Linux spin-off release line publishes a standalone FMM CLI as a Debian package. The current published asset is +hatsu-fmm_0.0.1_amd64.deb+ on the +fmm-v0.4.1+ release page:
+The Linux spin-off release line publishes a standalone FMM CLI as a Debian package.
+The current published asset is +hatsu-fmm_0.0.1_amd64.deb+ on the +fmm-v0.4.1+ release page:
 
   https://github.com/Yoshyhyrro/hatsu-yakitori/releases/tag/fmm-v0.4.1
 
-After installation, the package exposes the +hatsu-fmm+ command in +/usr/bin/hatsu-fmm+ and package notes in +/usr/share/doc/hatsu-fmm/README.Debian+.
+Installed paths:
+
+* executable: +/usr/bin/hatsu-fmm+
+* package notes: +/usr/share/doc/hatsu-fmm/README.Debian+
+
+=== Quick Start
+
+Download, install, then verify the packaged runtime:
+
+  curl -LO https://github.com/Yoshyhyrro/hatsu-yakitori/releases/download/fmm-v0.4.1/hatsu-fmm_0.0.1_amd64.deb
+  sudo apt install ./hatsu-fmm_0.0.1_amd64.deb
+  hatsu-fmm --check-env
+  hatsu-fmm --check
 
 === Install on Debian or Ubuntu
 
@@ -21,24 +34,33 @@ If you prefer a lower-level install path:
 
 === First Commands to Run
 
+These are the fastest way to inspect what the package can do:
+
   hatsu-fmm --help
   hatsu-fmm --check-env
   hatsu-fmm --list-caps
   hatsu-fmm --check
 
-Use +--check-env+ to verify that the packaged kernel imports correctly, and +--check+ for a lightweight self-diagnosis over constants, grid generation, hierarchy generation, and one synthetic FMM evaluation.
+Use +--check-env+ to verify that the packaged kernel imports correctly.
+Use +--check+ for a lightweight self-diagnosis over constants, grid generation, hierarchy generation, and one synthetic FMM evaluation.
 
-=== Everyday CLI Usage
+=== Common CLI Runs
 
 The CLI supports default compute mode and the operational modes +--dry-run+, +--benchmark+, +--check+, +--check-env+, +--list-caps+, and +--explain TOPIC+.
 
-Typical generated-input runs:
+Generated-input examples:
 
   hatsu-fmm --dry-run --grid-size 1000000 -p 12
   hatsu-fmm --benchmark --grid-size 4096 --iterations 5
   hatsu-fmm --grid-size 256 --target-index 7 --frontier-bits 4095 --order 12
 
-The most important options in this first packaged slice are:
+Input-file examples:
+
+  hatsu-fmm --input sample_problem.scm
+  hatsu-fmm --input sample_problem.scm --benchmark --iterations 5
+  hatsu-fmm --explain input
+
+Important options in this first packaged slice:
 
 * +-p+, +--precision INT+ — accuracy target, mapped to +effective-order = max(order, precision)+
 * +-t+, +--threads INT+ — accepted for interface stability; the current runtime still executes with one thread
@@ -51,7 +73,8 @@ The most important options in this first packaged slice are:
 
 === Input File Format
 
-When +--input PATH+ is supplied, +hatsu-fmm+ expects exactly one top-level Scheme form consisting of an association list with a required +grid+ field and optional +charges+, +sources+, and +hierarchy+ fields.
+When +--input PATH+ is supplied, +hatsu-fmm+ expects exactly one top-level Scheme form.
+That form must be an association list with a required +grid+ field and optional +charges+, +sources+, and +hierarchy+ fields.
 
 Minimal example:
 
@@ -66,12 +89,6 @@ Minimal example:
 
 This exact shape is available in the repository at +examples/fmm/sample_problem.scm+.
 
-Run it with:
-
-  hatsu-fmm --input sample_problem.scm
-  hatsu-fmm --input sample_problem.scm --benchmark --iterations 5
-  hatsu-fmm --explain input
-
 Input notes:
 
 * +grid+ entries may be written as dotted pairs +(x . y)+ or two-element lists +(x y)+
@@ -79,8 +96,9 @@ Input notes:
 * +sources+ defaults to all particle indices when omitted
 * +hierarchy+ defaults to an automatically generated chunked hierarchy when omitted
 * sequence values may be written as lists or vectors
+* the file must contain exactly one top-level form
 
-=== Current Behavior Notes
+=== Current Limits
 
 This Debian package is intentionally narrow in scope. In the current release slice:
 
