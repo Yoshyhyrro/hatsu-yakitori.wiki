@@ -74,6 +74,8 @@ INFO[CHECK006]: summary passed=5 failed=0
 
 Die Bibliothek baut auf drei theoretischen Grundpfeilern auf:
 
+> **Mathematische Vertiefung:** Die formalen Definitionen, Lean-Lemmas und konkreten Orakel-Beispiele hinter diesen drei Konzepten sind im [Mathematical Background](Mathematical-Background) dokumentiert.
+
 ### 1. Adaptiver Golay-Frontier
 
 Herkömmliche Graphdurchlauf-Algorithmen legen sich üblicherweise auf eine bestimmte Datenstruktur (Stack oder Queue) fest. Diese Bibliothek führt den `make-adaptive-frontier` ein, der seinen Modus dynamisch anhand des Hamming-Gewichts $\tau$ einer `info-bits`-Ganzzahl auswählt.
@@ -206,6 +208,8 @@ updatedState.totalPotential = previousPotential + delta
 Diese additive Inkrement-Eigenschaft ist für beide Zweige maschinell verifiziert.
 
 ## Mathematische Grundlagen
+
+*Dieser Abschnitt gibt einen kompakten Überblick. Die vollständige Herleitung — einschließlich Cartan-Koeffizienten, KAK-Zerlegung, Frontier-Operatoren und P2M/M2L-Pipeline — findet sich im [Mathematical Background](Mathematical-Background).*
 
 ### Galois-Höhenfunktion
 
