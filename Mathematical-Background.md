@@ -298,14 +298,8 @@ $$
 where $s''$ sets $\texttt{pendingLevels} \leftarrow \text{rest}$ and $\texttt{currentLevel?} \leftarrow \texttt{some}\;\ell$.
 
 The Lean proofs establish that both operators preserve well-formedness and leave the invariant
-fields $\texttt{frontierMode}$ and $\texttt{golayWeight}$ unchanged:
-
-$$
-\texttt{pushLevel\_frontierMode},\quad
-\texttt{popLevel\_frontierMode},\quad
-\texttt{pushLevel\_wellFormed},\quad
-\texttt{popLevel\_wellFormed}.
-$$
+fields $\texttt{frontierMode}$ and $\texttt{golayWeight}$ unchanged, via the lemmas
+`pushLevel_frontierMode`, `popLevel_frontierMode`, `pushLevel_wellFormed`, and `popLevel_wellFormed`.
 
 ### Geometric Near/Far-Field Classification
 
@@ -422,12 +416,11 @@ The far-field evaluation is organized as a three-stage inductive relation:
 | 3. M2L translation | `FmmM2LTranslation` | `payload.localCoeffs = m2lCoeffs payload` |
 
 Each stage is a proposition (not a computation), so the chain acts as a **proof-relevant
-certificate** that the numerical pipeline was executed in the correct order.  The key lemma
-at the end of the chain is:
+certificate** that the numerical pipeline was executed in the correct order.
+The key lemma at the end, `m2lTranslation_leadingLocalCoeff_eq_m2lHead`, states:
 
 $$
-\texttt{m2lTranslation\_leadingLocalCoeff\_eq\_m2lHead}:
-\quad \phi_{\text{far}} = L_0 = \texttt{(m2lCoeffs payload).getD}\;0\;0.
+\phi_{\text{far}} = L_0 = (\texttt{m2lCoeffs}\;\texttt{payload}).\texttt{getD}\;0\;0.
 $$
 
 ---
@@ -450,11 +443,10 @@ $$
 \phi \leftarrow \phi + \phi_{\text{near}}(c).
 $$
 
-Lean captures this with the additive lemma:
+Lean captures this with the additive lemma `applyDirectSum_totalPotential`:
 
 $$
-\texttt{applyDirectSum\_totalPotential}:
-\quad (s.\texttt{applyDirectSum}\;P).\texttt{totalPotential}
+(s.\texttt{applyDirectSum}\;P).\texttt{totalPotential}
 = s.\texttt{totalPotential} + P.\texttt{totalContribution}.
 $$
 
@@ -466,11 +458,10 @@ $$
 \phi \leftarrow \phi + L_0(c).
 $$
 
-The corresponding Lean lemma is:
+The corresponding Lean lemma is `applyMultipole_totalPotential`:
 
 $$
-\texttt{applyMultipole\_totalPotential}:
-\quad (s.\texttt{applyMultipole}\;P).\texttt{totalPotential}
+(s.\texttt{applyMultipole}\;P).\texttt{totalPotential}
 = s.\texttt{totalPotential} + P.\texttt{leadingLocalCoeff}.
 $$
 
@@ -487,11 +478,10 @@ $$
 $$
 
 The **observability** layer $\texttt{FmmExecutionObserves}$ extracts the concrete potential increment
-$\delta \in \mathbb{C}$ from each branch:
+$\delta \in \mathbb{C}$ from each branch. The lemma `executionObservation_totalPotential` gives:
 
 $$
-\texttt{executionObservation\_totalPotential}:
-\quad s'.\texttt{totalPotential} = \texttt{step.nextState}.\texttt{totalPotential} + \delta.
+s'.\texttt{totalPotential} = \texttt{step.nextState}.\texttt{totalPotential} + \delta.
 $$
 
 The existence theorem `step?_execution` guarantees that every non-empty frontier produces a valid
@@ -504,9 +494,9 @@ a well-formed state yields a well-formed state.  Together with `step?_nextState_
 establishes **well-formedness as a loop invariant** of the full FMM evaluation:
 
 $$
-\texttt{WellFormed}(s) \;\wedge\; \texttt{step?}(s) = \texttt{some step}
+\mathrm{WF}(s) \;\wedge\; \texttt{step?}(s) = \texttt{some step}
 \;\Longrightarrow\;
-\texttt{WellFormed}(s').
+\mathrm{WF}(s').
 $$
 
 ---
@@ -535,10 +525,9 @@ $$
 L_0 = \frac{(-1)^0 \binom{0}{0}}{(z_T - z_0)^1} M_0 = \frac{1}{1} \cdot 1 = 1.
 $$
 
-**Result.** $\phi = 0 + L_0 = 1$, verified by the Lean theorem:
+**Result.** $\phi = 0 + L_0 = 1$, verified by the Lean theorem `smallOracle_execution_totalPotential`:
 
 $$
-\texttt{smallOracle\_execution\_totalPotential}:\quad
 \texttt{smallOracleUpdatedState}.\texttt{totalPotential} = 1.
 $$
 
@@ -552,21 +541,16 @@ $$
 \phi_{\text{near}} = \frac{q_0}{z_T - z_0} = \frac{1}{2 - 1} = 1.
 $$
 
-**Result.** $\phi = 0 + 1 = 1$, verified by:
+**Result.** $\phi = 0 + 1 = 1$, verified by the Lean theorem `smallNearOracle_execution_totalPotential`:
 
 $$
-\texttt{smallNearOracle\_execution\_totalPotential}:\quad
 \texttt{smallNearOracleUpdatedState}.\texttt{totalPotential} = 1.
 $$
 
 ### CI Gate
 
-The two oracles are combined into a single **branch-coverage CI gate**:
-
-$$
-\texttt{smallBranchCoverage\_ci\_gate}:
-\quad \textit{both far-field and near-field oracles execute correctly and reach total potential } 1.
-$$
+The two oracles are combined into the single Lean theorem `smallBranchCoverage_ci_gate`,
+which asserts that both far-field and near-field oracles execute correctly and reach total potential $1$.
 
 This gate runs on every build and guards against regressions in the near/far branching logic,
 the P2M/M2L pipeline, and the potential accumulation arithmetic simultaneously.
